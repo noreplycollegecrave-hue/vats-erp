@@ -50,6 +50,7 @@ export async function runMigrations(connectionString: string): Promise<void> {
     });
     await boss.start();
     await boss.createQueue('system.verification.ping');
+    await boss.createQueue('auth.email.send');
     await boss.stop({ graceful: true, timeout: 2000 });
 
     await applyRlsAndGrants(client);

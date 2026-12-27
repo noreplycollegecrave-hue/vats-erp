@@ -38,7 +38,7 @@ export function createSecurityMiddleware(options: {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Request-Id'],
+    allowedHeaders: ['Content-Type', 'X-Request-Id', 'X-CSRF-Token'],
     maxAge: 600,
   });
 

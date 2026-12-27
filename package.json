@@ -36,7 +36,9 @@
     "docker:logs": "docker-compose logs -f",
     "verify": "node scripts/verification/verify.mjs",
     "db:backup": "node scripts/database/backup.mjs",
-    "db:restore:test": "node scripts/database/restore-test.mjs"
+    "db:restore:test": "node scripts/database/restore-test.mjs",
+    "auth:bootstrap-admin": "pnpm --filter @vats/api auth:bootstrap-admin",
+    "auth:seed:dev": "pnpm --filter @vats/api auth:seed:dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

@@ -55,7 +55,12 @@ export default tseslint.config(
         },
       ],
       'import-x/no-cycle': 'error',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      '@typescript-eslint/no-deprecated': [
+        'error',
+        {
+          allow: [{ from: 'package', package: '@types/react', name: 'FormEvent' }],
+        },
+      ],
     },
   },
   {

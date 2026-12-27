@@ -7,6 +7,11 @@ import PgBoss from 'pg-boss';
 
 import { upsertWorkerHeartbeat } from './heartbeat.js';
 import {
+  AUTH_EMAIL_JOB_NAME,
+  type AuthEmailJobPayload,
+  processAuthEmailJob,
+} from './jobs/email.job.js';
+import {
   VERIFICATION_JOB_NAME,
   type VerificationJobData,
   processVerificationJob,
@@ -51,6 +56,25 @@ async function startWorker(): Promise<void> {
   await boss.work<VerificationJobData>(VERIFICATION_JOB_NAME, { batchSize: 1 }, async (jobs) => {
     for (const job of jobs) {
       await processVerificationJob(pool, logger, job.id, job.data);
+    }
+  });
+
+  await boss.work<AuthEmailJobPayload>(AUTH_EMAIL_JOB_NAME, { batchSize: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      await processAuthEmailJob(
+        {
+          driver: config.EMAIL_DRIVER,
+          host: config.SMTP_HOST,
+          port: config.SMTP_PORT,
+          user: config.SMTP_USER,
+          password: config.SMTP_PASSWORD,
+          fromAddress: config.SMTP_FROM_ADDRESS,
+          fromName: config.SMTP_FROM_NAME,
+        },
+        logger,
+        job.id,
+        job.data,
+      );
     }
   });
 

@@ -5,6 +5,7 @@ import { createLogger } from '@vats/logger';
 import { createApp } from './app.js';
 import { recordAuditEvent } from './infrastructure/audit/audit.service.js';
 import { createPgBossQueueClient } from './infrastructure/jobs/verification-queue.js';
+import { createPgBossEmailQueueClient } from './modules/auth/notifications/email-queue.js';
 
 loadRootEnv();
 
@@ -29,8 +30,9 @@ function startServer(): void {
   });
 
   const jobQueue = createPgBossQueueClient(config.DATABASE_URL);
+  const emailQueue = createPgBossEmailQueueClient(config.DATABASE_URL);
 
-  const app = createApp({ config, logger, pool, jobQueue });
+  const app = createApp({ config, logger, pool, jobQueue, emailQueue });
 
   const server = app.listen(config.API_PORT, () => {
     logger.info(
@@ -72,6 +74,7 @@ function startServer(): void {
     });
 
     await jobQueue.stop().catch(() => undefined);
+    await emailQueue.stop().catch(() => undefined);
     await pool.end().catch(() => undefined);
     logger.info('Database pool closed');
     process.exit(0);

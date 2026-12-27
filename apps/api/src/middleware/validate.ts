@@ -3,7 +3,7 @@ import { ValidationError } from '../common/errors/app-error.js';
 import type { NextFunction, Request, Response } from 'express';
 import type { z } from 'zod';
 
-export function validateBody(schema: z.ZodType<unknown>) {
+export function validateBody(schema: z.ZodType) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const parsed = schema.safeParse(req.body ?? {});
     if (!parsed.success) {

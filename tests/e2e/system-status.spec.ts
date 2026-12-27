@@ -4,7 +4,7 @@ test.describe('VATS ERP Phase 1 System Status E2E', () => {
   test('renders status screen with real API, PostgreSQL, and Worker health and triggers verification job', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/system-status');
 
     await expect(page.getByRole('heading', { name: 'VATS ERP' })).toBeVisible();
     await expect(page.getByText('Enterprise Resource Planning — VATS Group')).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('VATS ERP Phase 1 System Status E2E', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/system-status');
     await expect(page.getByText('Backend API Unreachable')).toBeVisible({ timeout: 10000 });
 
     // Restore service and click manual refresh

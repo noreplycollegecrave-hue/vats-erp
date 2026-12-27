@@ -4,7 +4,11 @@ packages:
 
 allowBuilds:
   '@scarf/scarf': true
+  argon2: true
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - nodemailer@11.4.1
 
 overrides:
   postcss: '>=8.5.23'

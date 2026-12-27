@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
+  integer,
   pgSchema,
   text,
   timestamp,
@@ -22,12 +24,21 @@ export const users = identitySchema.table(
     normalizedEmail: text('normalized_email').notNull(),
     displayName: text('display_name').notNull(),
     status: text('status').notNull().default('active'),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true, mode: 'date' }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true, mode: 'date' }),
+    lockedUntil: timestamp('locked_until', { withTimezone: true, mode: 'date' }),
+    failedLoginAttempts: integer('failed_login_attempts').notNull().default(0),
+    credentialsUpdatedAt: timestamp('credentials_updated_at', { withTimezone: true, mode: 'date' }),
+    mfaRequired: boolean('mfa_required').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (table) => [
     uniqueIndex('uq_identity_users_normalized_email').on(table.normalizedEmail),
-    check('chk_identity_users_status', sql`${table.status} IN ('active', 'inactive', 'suspended')`),
+    check(
+      'chk_identity_users_status',
+      sql`${table.status} IN ('invited', 'active', 'inactive', 'suspended', 'disabled')`,
+    ),
   ],
 );
 

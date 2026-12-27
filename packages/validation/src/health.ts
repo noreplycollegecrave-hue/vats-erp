@@ -4,7 +4,7 @@ export const serviceHealthStateSchema = z.enum(['healthy', 'degraded', 'unavaila
 
 export const apiMetaSchema = z.object({
   requestId: z.string().min(1),
-  timestamp: z.string().datetime({ offset: true }),
+  timestamp: z.iso.datetime({ offset: true }),
 });
 
 export const apiErrorPayloadSchema = z.object({
@@ -100,7 +100,7 @@ export const verificationJobTriggerDataSchema = z.object({
   queuedAt: z.string(),
 });
 
-export function apiSuccessSchema<T extends z.ZodTypeAny>(dataSchema: T) {
+export function apiSuccessSchema<T extends z.ZodType>(dataSchema: T) {
   return z.object({
     success: z.literal(true),
     data: dataSchema,

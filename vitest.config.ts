@@ -14,6 +14,7 @@ const workspaceAliases = {
   '@vats/api-client': path.resolve(__dirname, 'packages/api-client/src/index.ts'),
   '@vats/ui': path.resolve(__dirname, 'packages/ui/src/index.ts'),
   'pg-boss': path.resolve(__dirname, 'apps/worker/node_modules/pg-boss'),
+  otpauth: path.resolve(__dirname, 'apps/api/node_modules/otpauth'),
 };
 
 export default defineConfig({

@@ -17,12 +17,19 @@ function main() {
   } else {
     let content = fs.readFileSync(examplePath, 'utf8');
     const devSessionSecret = crypto.randomBytes(32).toString('hex');
+    const devMfaKey = crypto.randomBytes(32).toString('hex');
     content = content.replace(
       'SESSION_SECRET=replace-with-local-dev-secret-at-least-32-chars',
       `SESSION_SECRET=${devSessionSecret}`,
     );
+    content = content.replace(
+      'MFA_ENCRYPTION_KEY=replace-with-64-hex-char-local-mfa-encryption-key-dev-only-00000',
+      `MFA_ENCRYPTION_KEY=${devMfaKey}`,
+    );
     fs.writeFileSync(envPath, content, 'utf8');
-    console.log('Created .env from .env.example with a generated local SESSION_SECRET.');
+    console.log(
+      'Created .env from .env.example with generated local SESSION_SECRET and MFA_ENCRYPTION_KEY.',
+    );
   }
 
   const localStorageDir = path.join(rootDir, '.local-storage');

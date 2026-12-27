@@ -75,6 +75,8 @@ pnpm db:seed      # Run idempotent synthetic development seed
 pnpm db:studio    # Launch Drizzle Studio
 pnpm db:backup    # Create timestamped pg_dump backup in .local-backups/
 pnpm db:restore:test  # Restore latest backup into disposable *_test DB and verify RLS/tables
+pnpm auth:bootstrap-admin --company <CODE> --name "<Name>" --email <email> --employee-id <EMP_ID>
+pnpm auth:seed:dev        # Seed synthetic dev credentials (non-production only)
 ```
 
 ## Testing & Verification Commands

@@ -151,6 +151,162 @@ export function createOpenApiSpec(options: { version: string; environment: strin
           },
         },
       },
+      '/auth/csrf': {
+        get: {
+          summary: 'Issue CSRF token',
+          responses: { '200': { description: 'CSRF token issued' } },
+        },
+      },
+      '/auth/login': {
+        post: {
+          summary: 'Employee ID or email login',
+          responses: {
+            '200': { description: 'Authenticated or MFA/company step required' },
+            '401': { description: 'Invalid credentials' },
+          },
+        },
+      },
+      '/auth/logout': {
+        post: {
+          summary: 'Logout current session',
+          responses: { '200': { description: 'Logged out' } },
+        },
+      },
+      '/auth/logout-all': {
+        post: {
+          summary: 'Logout all user sessions',
+          responses: { '200': { description: 'All sessions revoked' } },
+        },
+      },
+      '/auth/me': {
+        get: {
+          summary: 'Get authenticated user & company context',
+          responses: {
+            '200': { description: 'Current session context' },
+            '401': { description: 'Authentication required' },
+          },
+        },
+      },
+      '/auth/reauthenticate': {
+        post: {
+          summary: 'Reauthenticate for sensitive actions',
+          responses: { '200': { description: 'Reauthenticated' } },
+        },
+      },
+      '/auth/forgot-password': {
+        post: {
+          summary: 'Request password reset',
+          responses: { '200': { description: 'Generic reset acknowledgement' } },
+        },
+      },
+      '/auth/reset-password': {
+        post: {
+          summary: 'Complete password reset',
+          responses: { '200': { description: 'Password reset' } },
+        },
+      },
+      '/auth/change-password': {
+        post: {
+          summary: 'Change password',
+          responses: { '200': { description: 'Password changed' } },
+        },
+      },
+      '/auth/invitations/verify': {
+        post: {
+          summary: 'Verify account activation invitation',
+          responses: { '200': { description: 'Invitation valid' } },
+        },
+      },
+      '/auth/invitations/accept': {
+        post: {
+          summary: 'Accept account invitation and activate',
+          responses: { '200': { description: 'Account activated' } },
+        },
+      },
+      '/auth/mfa/setup': {
+        post: {
+          summary: 'Begin TOTP MFA enrollment',
+          responses: { '200': { description: 'QR code and URI returned' } },
+        },
+      },
+      '/auth/mfa/confirm': {
+        post: {
+          summary: 'Confirm TOTP MFA and generate recovery codes',
+          responses: { '200': { description: 'MFA active and recovery codes issued' } },
+        },
+      },
+      '/auth/mfa/verify': {
+        post: {
+          summary: 'Verify TOTP code during login',
+          responses: { '200': { description: 'MFA verified' } },
+        },
+      },
+      '/auth/mfa/recovery/verify': {
+        post: {
+          summary: 'Verify MFA recovery code during login',
+          responses: { '200': { description: 'Recovery code accepted' } },
+        },
+      },
+      '/auth/mfa/recovery/regenerate': {
+        post: {
+          summary: 'Regenerate MFA recovery codes',
+          responses: { '200': { description: 'New recovery codes issued' } },
+        },
+      },
+      '/auth/mfa/disable': {
+        post: {
+          summary: 'Disable MFA (non-privileged accounts)',
+          responses: { '200': { description: 'MFA disabled' } },
+        },
+      },
+      '/auth/companies': {
+        get: {
+          summary: 'List active company memberships',
+          responses: { '200': { description: 'Memberships returned' } },
+        },
+      },
+      '/auth/select-company': {
+        post: {
+          summary: 'Select initial active company',
+          responses: { '200': { description: 'Company selected and session rotated' } },
+        },
+      },
+      '/auth/switch-company': {
+        post: {
+          summary: 'Switch active company',
+          responses: { '200': { description: 'Company switched and session rotated' } },
+        },
+      },
+      '/auth/sessions': {
+        get: {
+          summary: 'List active sessions for current user',
+          responses: { '200': { description: 'Sessions returned' } },
+        },
+      },
+      '/auth/sessions/{sessionId}': {
+        delete: {
+          summary: 'Revoke a specific session',
+          responses: { '200': { description: 'Session revoked' } },
+        },
+      },
+      '/auth/sessions/revoke-others': {
+        post: {
+          summary: 'Revoke all other sessions',
+          responses: { '200': { description: 'Other sessions revoked' } },
+        },
+      },
+      '/auth/login-history': {
+        get: {
+          summary: 'List recent login attempts',
+          responses: { '200': { description: 'Login history returned' } },
+        },
+      },
+      '/auth/security-events': {
+        get: {
+          summary: 'List recent security events',
+          responses: { '200': { description: 'Security events returned' } },
+        },
+      },
     },
   };
 }

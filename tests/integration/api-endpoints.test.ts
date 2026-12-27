@@ -34,6 +34,7 @@ describe('Express API Integration Tests', () => {
       APP_ENV: overrides?.nodeEnv === 'production' ? 'production' : 'test',
       DATABASE_URL: apiUrl,
       SESSION_SECRET: 'integration-test-session-secret-32chars',
+      MFA_ENCRYPTION_KEY: 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210',
       CORS_ALLOWED_ORIGINS: 'http://localhost:3000',
       LOG_LEVEL: 'silent',
     });
@@ -101,7 +102,18 @@ describe('Express API Integration Tests', () => {
     expect(statusRes.body.success).toBe(false);
     expect(statusRes.body.error.code).toBe('AUTHENTICATION_REQUIRED');
 
-    const jobRes = await request(prodApp).post('/api/v1/system/verification-job').send({});
+    const csrfRes = await request(prodApp).get('/api/v1/auth/csrf');
+    const csrfToken = csrfRes.body.data.csrfToken as string;
+    const setCookie = csrfRes.headers['set-cookie'];
+    const csrfCookie = Array.isArray(setCookie)
+      ? (setCookie[0]?.split(';')[0] ?? '')
+      : (setCookie?.split(';')[0] ?? '');
+
+    const jobRes = await request(prodApp)
+      .post('/api/v1/system/verification-job')
+      .set('Cookie', csrfCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({});
     expect(jobRes.status).toBe(404);
     expect(jobRes.body.error.code).toBe('RESOURCE_NOT_FOUND');
 
@@ -137,8 +149,17 @@ describe('Express API Integration Tests', () => {
 
   it('returns 422 VALIDATION_ERROR for invalid verification job payload', async () => {
     const app = buildTestApp();
+    const csrfRes = await request(app).get('/api/v1/auth/csrf');
+    const csrfToken = csrfRes.body.data.csrfToken as string;
+    const setCookie = csrfRes.headers['set-cookie'];
+    const csrfCookie = Array.isArray(setCookie)
+      ? (setCookie[0]?.split(';')[0] ?? '')
+      : (setCookie?.split(';')[0] ?? '');
+
     const res = await request(app)
       .post('/api/v1/system/verification-job')
+      .set('Cookie', csrfCookie)
+      .set('X-CSRF-Token', csrfToken)
       .send({ idempotencyKey: 'invalid key with spaces!' });
 
     expect(res.status).toBe(422);

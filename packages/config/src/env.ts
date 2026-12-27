@@ -45,11 +45,11 @@ const databasePoolEnvSchema = z.object({
 });
 
 export const apiEnvSchema = commonEnvSchema
-  .merge(databasePoolEnvSchema)
+  .extend(databasePoolEnvSchema.shape)
   .extend({
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
-    DATABASE_URL: z.string().url('DATABASE_URL must be a valid PostgreSQL connection URL'),
+    WEB_ORIGIN: z.url().default('http://localhost:3000'),
+    DATABASE_URL: z.url('DATABASE_URL must be a valid PostgreSQL connection URL'),
     CORS_ALLOWED_ORIGINS: z.string().default('http://localhost:3000,http://localhost:8080'),
     TRUST_PROXY: booleanFromString.default(false),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),
@@ -63,48 +63,89 @@ export const apiEnvSchema = commonEnvSchema
     AWS_ACCESS_KEY_ID: z.string().optional(),
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
     WORKER_STALE_AFTER_MS: z.coerce.number().int().min(5000).default(35000),
+    APP_BASE_URL: z.url().default('http://localhost:3000'),
+    SESSION_COOKIE_NAME: z.string().min(1).default('vats_sid'),
+    SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
+    SESSION_ABSOLUTE_TIMEOUT_HOURS: z.coerce.number().int().min(1).max(720).default(12),
+    SESSION_REAUTH_WINDOW_MINUTES: z.coerce.number().int().min(1).max(120).default(10),
+    AUTH_CHALLENGE_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+    ACCOUNT_INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(3).max(20).default(5),
+    LOGIN_LOCK_DURATION_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    MFA_ISSUER: z.string().min(1).default('VATS ERP'),
+    MFA_ENCRYPTION_KEY: z
+      .string()
+      .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
+    MFA_ENCRYPTION_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+    MFA_REQUIRED_FOR_PRIVILEGED_USERS: booleanFromString.default(true),
+    PASSWORD_HASH_MEMORY_KIB: z.coerce.number().int().min(19456).default(19456),
+    PASSWORD_HASH_ITERATIONS: z.coerce.number().int().min(2).default(2),
+    PASSWORD_HASH_PARALLELISM: z.coerce.number().int().min(1).default(1),
   })
   .superRefine((env, ctx) => {
     if (env.STORAGE_DRIVER === 's3') {
       if (!env.AWS_REGION || !env.AWS_S3_BUCKET) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['AWS_S3_BUCKET'],
           message: 'AWS_REGION and AWS_S3_BUCKET are required when STORAGE_DRIVER=s3',
         });
       }
     }
+    if (!/^[0-9a-fA-F]{64}$/.test(env.MFA_ENCRYPTION_KEY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MFA_ENCRYPTION_KEY'],
+        message: 'MFA_ENCRYPTION_KEY must be a 64-character hex-encoded 256-bit key',
+      });
+    }
     if (env.NODE_ENV === 'production') {
       if (env.CORS_ALLOWED_ORIGINS.includes('*')) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['CORS_ALLOWED_ORIGINS'],
           message: 'Wildcard CORS origins are forbidden in production',
         });
       }
       if (env.SESSION_SECRET.includes('replace-with')) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['SESSION_SECRET'],
           message: 'Default placeholder SESSION_SECRET is forbidden in production',
+        });
+      }
+      if (
+        env.MFA_ENCRYPTION_KEY ===
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MFA_ENCRYPTION_KEY'],
+          message: 'Default placeholder MFA_ENCRYPTION_KEY is forbidden in production',
         });
       }
     }
   });
 
-export const workerEnvSchema = commonEnvSchema.merge(databasePoolEnvSchema).extend({
-  WORKER_DATABASE_URL: z
-    .string()
-    .url('WORKER_DATABASE_URL must be a valid PostgreSQL connection URL'),
+export const workerEnvSchema = commonEnvSchema.extend(databasePoolEnvSchema.shape).extend({
+  WORKER_DATABASE_URL: z.url('WORKER_DATABASE_URL must be a valid PostgreSQL connection URL'),
   WORKER_HEARTBEAT_INTERVAL_MS: z.coerce.number().int().min(1000).default(10000),
   WORKER_STALE_AFTER_MS: z.coerce.number().int().min(5000).default(35000),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(2),
+  EMAIL_DRIVER: z.enum(['console', 'smtp']).default('console'),
+  SMTP_HOST: z.string().default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  SMTP_FROM_ADDRESS: z.email().default('no-reply@vatsgroup.local'),
+  SMTP_FROM_NAME: z.string().min(1).default('VATS ERP'),
 });
 
-export const databaseEnvSchema = commonEnvSchema.merge(databasePoolEnvSchema).extend({
-  DATABASE_URL: z.string().url().optional(),
-  MIGRATION_DATABASE_URL: z.string().url().optional(),
-  TEST_DATABASE_URL: z.string().url().optional(),
+export const databaseEnvSchema = commonEnvSchema.extend(databasePoolEnvSchema.shape).extend({
+  DATABASE_URL: z.url().optional(),
+  MIGRATION_DATABASE_URL: z.url().optional(),
+  TEST_DATABASE_URL: z.url().optional(),
 });
 
 export type ApiConfig = z.infer<typeof apiEnvSchema>;

@@ -1,4 +1,4 @@
-export { and, eq, sql } from 'drizzle-orm';
+export { and, desc, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 export * from './client.js';
 export * from './pool.js';
 export * from './transaction.js';
