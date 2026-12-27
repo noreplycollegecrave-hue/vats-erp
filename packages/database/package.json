@@ -1,0 +1,37 @@
+{
+  "name": "@vats/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:generate": "tsc -p tsconfig.json && drizzle-kit generate",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:status": "tsx src/scripts/status.ts",
+    "db:seed": "tsx src/seeds/run-seed.ts",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@vats/config": "workspace:*",
+    "@vats/contracts": "workspace:*",
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.14.1",
+    "pg-boss": "^10.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "@vats/typescript-config": "workspace:*",
+    "drizzle-kit": "^0.30.6",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

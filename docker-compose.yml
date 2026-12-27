@@ -1,0 +1,134 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: vats-erp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev_password
+      POSTGRES_DB: postgres
+      TZ: UTC
+    ports:
+      - '127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - vats_pgdata:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vats-net
+
+  migrator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/migrator.Dockerfile
+    container_name: vats-erp-migrator
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      APP_ENV: docker
+      MIGRATION_DATABASE_URL: postgresql://vats_migrator:vats_migrator_dev_password@postgres:5432/vats_erp
+    networks:
+      - vats-net
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    container_name: vats-erp-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: development
+      APP_ENV: docker
+      APP_NAME: VATS ERP
+      APP_VERSION: 0.1.0
+      API_PORT: 4000
+      DATABASE_URL: postgresql://vats_api:vats_api_dev_password@postgres:5432/vats_erp
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:8080
+      SESSION_SECRET: docker-local-development-session-secret-32chars
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_PATH: /tmp/vats-local-storage
+      WORKER_STALE_AFTER_MS: 35000
+    ports:
+      - '4000:4000'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:4000/api/v1/health/live || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vats-net
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    container_name: vats-erp-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: development
+      APP_ENV: docker
+      APP_NAME: VATS ERP
+      APP_VERSION: 0.1.0
+      WORKER_DATABASE_URL: postgresql://vats_worker:vats_worker_dev_password@postgres:5432/vats_erp
+      WORKER_HEARTBEAT_INTERVAL_MS: 10000
+      WORKER_STALE_AFTER_MS: 35000
+    networks:
+      - vats-net
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    container_name: vats-erp-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+      NEXT_PUBLIC_APP_ENV: docker
+      NEXT_PUBLIC_APP_VERSION: 0.1.0
+    ports:
+      - '3000:3000'
+    networks:
+      - vats-net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: vats-erp-nginx
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./infrastructure/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - vats-net
+
+volumes:
+  vats_pgdata:
+
+networks:
+  vats-net:
+    driver: bridge

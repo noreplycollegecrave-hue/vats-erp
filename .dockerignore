@@ -1,0 +1,16 @@
+node_modules
+.git
+.gitignore
+.env
+.env.local
+.env.*.local
+dist
+.next
+coverage
+playwright-report
+test-results
+.local-storage
+*.log
+.DS_Store
+docs
+tests

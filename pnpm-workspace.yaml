@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+allowBuilds:
+  '@scarf/scarf': true
+  esbuild: true
+
+overrides:
+  postcss: '>=8.5.23'
+  tinypool: '>=2.1.2'
